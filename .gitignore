@@ -1,0 +1,59 @@
+# ---------------------------------
+# GODOT ENGINE (Godot 4.x)
+# ---------------------------------
+# Godot-specific cache folder
+.godot/
+
+# Imported assets (automatic re-import)
+*.import
+
+# Export presets (Uncomment if you don't want to share export settings)
+# export_presets.cfg
+
+# Mono/C# builds (if you use the .NET version of Godot)
+.mono/
+data_*/
+mono_crash.*.json
+
+# ---------------------------------
+# WEB PROTOTYPE & NODE
+# ---------------------------------
+# If you eventually use npm/yarn for the web prototype
+node_modules/
+package-lock.json
+yarn.lock
+
+# Log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---------------------------------
+# BUILDS & EXPORTS
+# ---------------------------------
+# Ignore your local game builds so you don't upload massive binaries
+# Create a folder named "builds" locally to store your exports
+builds/
+dist/
+releases/
+
+# ---------------------------------
+# OS & EDITOR GENERATED FILES
+# ---------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+# VS Code directory
+.vscode/
+
+# JetBrains / IntelliJ
+.idea/
+
+# Temporary files
+*.tmp
+*.log

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iOS Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Away with the Tide">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- iOS App Icons -->
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+    <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
+    
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-startup-image" href="icons/splash-640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)">
+    <link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+    
+    <!-- Web App Manifest (for Android/Chrome) -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#e0f7fa">
+    
+    <title>Away with the Tide - Web Prototype</title>
+    <style>
+        /* CSS Variables for colors (Sand, Water, Scrap, Building) */
+        :root {
+            --color-sand: #f4d03f;
+            --color-water: #3498db;
+            --color-scrap: #7f8c8d;
+            --color-building: #8b4513;
+            --color-spray-zone: #fffacd;
+            --color-intertidal-zone: #f5deb3;
+            --color-subtidal-zone: #87ceeb;
+            --cell-size: 50px;
+            --safe-area-top: env(safe-area-inset-top);
+            --safe-area-bottom: env(safe-area-inset-bottom);
+            --safe-area-left: env(safe-area-inset-left);
+            --safe-area-right: env(safe-area-inset-right);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            /* Disable text selection on mobile for game elements */
+            -webkit-user-select: none;
+            user-select: none;
+            /* Disable touch callout on iOS */
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            /* Prevent pull-to-refresh and overscroll on iOS */
+            overscroll-behavior: none;
+            /* Prevent zooming on double tap */
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-top: calc(20px + var(--safe-area-top));
+            padding-bottom: calc(20px + var(--safe-area-bottom));
+            padding-left: calc(10px + var(--safe-area-left));
+            padding-right: calc(10px + var(--safe-area-right));
+            background-color: #e0f7fa;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: clamp(1.2rem, 5vw, 2rem);
+        }
+
+        #info-panel {
+            margin-bottom: 15px;
+            padding: 10px 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        #info-panel span {
+            margin: 0 5px;
+            font-weight: bold;
+            font-size: clamp(0.9rem, 3vw, 1rem);
+        }
+
+        #grid-container {
+            display: grid;
+            grid-template-columns: repeat(10, var(--cell-size));
+            grid-template-rows: repeat(10, var(--cell-size));
+            gap: 2px;
+            background-color: #34495e;
+            padding: 10px;
+            border-radius: 8px;
+            /* Enable hardware acceleration for smooth touch */
+            transform: translateZ(0);
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            border-radius: 4px;
+            /* Improve touch responsiveness */
+            touch-action: manipulation;
+        }
+
+        /* Only apply hover effects on devices that support hover */
+        @media (hover: hover) {
+            .cell:hover {
+                transform: scale(1.05);
+                box-shadow: 0 0 8px rgba(0,0,0,0.3);
+            }
+        }
+
+        /* Touch feedback for mobile */
+        .cell:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+
+        /* Zone-based styling - Row 0 is bottom (subtidal), Row 9 is top (spray) */
+        /* Spray Zone: Rows 8-9 (top, safe area) */
+        .zone-spray {
+            background-color: var(--color-spray-zone);
+        }
+
+        /* Intertidal Zone: Rows 3-7 (middle, main building area) */
+        .zone-intertidal {
+            background-color: var(--color-intertidal-zone);
+        }
+
+        /* Subtidal Zone: Rows 0-2 (bottom, always submerged) */
+        .zone-subtidal {
+            background-color: var(--color-subtidal-zone);
+        }
+
+        /* Cell states */
+        .cell.building {
+            background-color: var(--color-building) !important;
+        }
+
+        .cell.water {
+            background-color: var(--color-water) !important;
+        }
+
+        .cell.scrap {
+            background-color: var(--color-scrap) !important;
+        }
+
+        /* Legend */
+        #legend {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #333;
+        }
+
+        #instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff;
+            border-radius: 8px;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        #instructions h3 {
+            margin-bottom: 10px;
+        }
+
+        #instructions p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        /* Mobile-first responsive design */
+        @media screen and (max-width: 600px) {
+            :root {
+                /* 60px accounts for: body padding (10px * 2) + grid padding (6px * 2) + grid gaps + margin */
+                --cell-size: calc((100vw - 60px) / 10);
+            }
+
+            body {
+                padding: 10px;
+                padding-top: calc(10px + var(--safe-area-top));
+                padding-bottom: calc(10px + var(--safe-area-bottom));
+            }
+
+            h1 {
+                font-size: 1.3rem;
+                margin-bottom: 8px;
+            }
+
+            #info-panel {
+                padding: 8px 15px;
+                margin-bottom: 10px;
+            }
+
+            #grid-container {
+                padding: 6px;
+                gap: 1px;
+            }
+
+            #legend {
+                gap: 10px;
+                margin-top: 15px;
+            }
+
+            .legend-item {
+                font-size: 0.85rem;
+            }
+
+            .legend-color {
+                width: 16px;
+                height: 16px;
+            }
+
+            #instructions {
+                padding: 12px;
+                margin-top: 15px;
+            }
+
+            #instructions h3 {
+                font-size: 1rem;
+            }
+
+            #instructions p {
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Landscape mode on mobile */
+        @media screen and (max-height: 500px) and (orientation: landscape) {
+            :root {
+                /* 120px accounts for: body padding + grid padding + header/info panel height + margins */
+                --cell-size: calc((100vh - 120px) / 10);
+            }
+
+            body {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
+                padding: 10px;
+            }
+
+            h1 {
+                width: 100%;
+                text-align: center;
+                margin-bottom: 5px;
+            }
+
+            #info-panel {
+                margin-bottom: 0;
+            }
+
+            #legend, #instructions {
+                display: none;
+            }
+        }
+
+        /* Standalone iOS app styles */
+        @media all and (display-mode: standalone) {
+            body {
+                /* Extra padding for standalone mode */
+                padding-top: calc(30px + var(--safe-area-top));
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #1a3a4a;
+            }
+
+            h1 {
+                color: #ecf0f1;
+            }
+
+            #info-panel, #instructions {
+                background-color: #2c3e50;
+                color: #ecf0f1;
+            }
+
+            #instructions p {
+                color: #bdc3c7;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🦀 Away with the Tide</h1>
+    
+    <div id="info-panel">
+        <span>Tide Level: <span id="tide-level">0</span></span>
+        <span>Resources (Scrap): <span id="resources">0</span></span>
+    </div>
+
+    <div id="grid-container"></div>
+
+    <div id="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-spray-zone);"></div>
+            <span>Spray Zone (Safe)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-intertidal-zone);"></div>
+            <span>Intertidal Zone</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-subtidal-zone);"></div>
+            <span>Subtidal Zone</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-building);"></div>
+            <span>Building</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-water);"></div>
+            <span>Water</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: var(--color-scrap);"></div>
+            <span>Scrap</span>
+        </div>
+    </div>
+
+    <div id="instructions">
+        <h3>How to Play</h3>
+        <p>Click on any cell to place a building (brown square).</p>
+        <p>Buildings can be placed in the Intertidal and Spray zones.</p>
+        <p>When the tide rises, water will cover lower rows.</p>
+    </div>
+
+    <script>
+        // Global game state object
+        const gameState = {
+            tide_level: 0,   // Current tide level (0-10)
+            resources: 0,    // Scrap count
+            grid: []         // Array of cell objects
+        };
+
+        // Grid dimensions
+        const GRID_SIZE = 10;
+
+        // Zone boundary constants (game logic rows, 0 = bottom)
+        const ZONE_SPRAY_START = 8;      // Rows 8-9: Spray Zone (safe area)
+        const ZONE_INTERTIDAL_START = 3; // Rows 3-7: Intertidal Zone (main building area)
+        // Rows 0-2: Subtidal Zone (always submerged)
+
+        // Detect if device supports touch
+        const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+        
+        // Track touch start position to distinguish taps from scrolls
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const TOUCH_THRESHOLD = 10; // pixels - movement beyond this is considered a scroll
+
+        // Helper function to get grid index from row and column
+        function getGridIndex(row, col) {
+            return row * GRID_SIZE + col;
+        }
+
+        // Zone definitions based on row index (0 = bottom, 9 = top)
+        // Note: In CSS Grid, row 1 is at top, so we invert for display
+        function getZone(row) {
+            // row 0-1 in display = Spray Zone (rows 8-9 in game logic)
+            // row 2-6 in display = Intertidal (rows 3-7 in game logic)
+            // row 7-9 in display = Subtidal (rows 0-2 in game logic)
+            const gameRow = GRID_SIZE - 1 - row; // Invert row for game logic
+            if (gameRow >= ZONE_SPRAY_START) {
+                return 'spray';
+            } else if (gameRow >= ZONE_INTERTIDAL_START) {
+                return 'intertidal';
+            } else {
+                return 'subtidal';
+            }
+        }
+
+        // Initialize the grid
+        function initGrid() {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = '';
+            gameState.grid = [];
+
+            for (let row = 0; row < GRID_SIZE; row++) {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    const zone = getZone(row);
+                    
+                    cell.className = `cell zone-${zone}`;
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    // Add both click and touch event listeners for cross-device support
+                    if (isTouchDevice) {
+                        // Track touch start for tap vs scroll detection
+                        cell.addEventListener('touchstart', handleTouchStart, { passive: true });
+                        // Use touchend for more responsive touch interactions
+                        cell.addEventListener('touchend', handleCellTouch, { passive: false });
+                    } else {
+                        cell.addEventListener('click', handleCellClick);
+                    }
+                    
+                    container.appendChild(cell);
+
+                    // Store cell state in gameState
+                    const cellState = {
+                        row: row,
+                        col: col,
+                        zone: zone,
+                        state: 'empty', // 'empty', 'building', 'water', 'scrap'
+                        element: cell
+                    };
+                    gameState.grid.push(cellState);
+                }
+            }
+        }
+
+        // Handle touch start to track initial position
+        function handleTouchStart(event) {
+            const touch = event.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+        }
+
+        // Handle touch events for mobile devices
+        function handleCellTouch(event) {
+            // Get touch end position
+            const touch = event.changedTouches[0];
+            const deltaX = Math.abs(touch.clientX - touchStartX);
+            const deltaY = Math.abs(touch.clientY - touchStartY);
+            
+            // Only process as tap if finger didn't move much (not a scroll)
+            if (deltaX < TOUCH_THRESHOLD && deltaY < TOUCH_THRESHOLD) {
+                event.preventDefault(); // Prevent double-firing and zoom on iOS
+                const cell = event.target;
+                processCellInteraction(cell);
+            }
+        }
+
+        // Handle click events for desktop
+        function handleCellClick(event) {
+            const cell = event.target;
+            processCellInteraction(cell);
+        }
+
+        // Process cell interaction (shared logic for click and touch)
+        function processCellInteraction(cell) {
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+            const index = getGridIndex(row, col);
+            const cellState = gameState.grid[index];
+
+            // Only allow placing buildings on empty cells
+            if (cellState.state === 'empty') {
+                // Place a building
+                cellState.state = 'building';
+                cell.classList.add('building');
+                // Haptic feedback if available (note: not supported on iOS, but gracefully ignored)
+                if (navigator.vibrate) {
+                    navigator.vibrate(10);
+                }
+            } else if (cellState.state === 'building') {
+                // Remove building if clicked again
+                cellState.state = 'empty';
+                cell.classList.remove('building');
+            } else if (cellState.state === 'scrap') {
+                // Collect scrap (scrap is created when tide destroys buildings)
+                cellState.state = 'empty';
+                cell.classList.remove('scrap');
+                gameState.resources += 1;
+                updateDisplay();
+                // Haptic feedback for collection (note: not supported on iOS, but gracefully ignored)
+                if (navigator.vibrate) {
+                    navigator.vibrate([20, 50, 20]);
+                }
+            }
+        }
+
+        // Update the UI display
+        function updateDisplay() {
+            document.getElementById('tide-level').textContent = gameState.tide_level;
+            document.getElementById('resources').textContent = gameState.resources;
+        }
+
+        // Prevent default touch behaviors that interfere with gameplay
+        function preventDefaultTouchBehaviors() {
+            // Prevent pinch-to-zoom on the grid (passive: false required to call preventDefault)
+            // Note: touch-action: manipulation in CSS handles most cases, this is a fallback
+            document.getElementById('grid-container').addEventListener('touchmove', function(e) {
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            // Prevent context menu on long press
+            document.addEventListener('contextmenu', function(e) {
+                if (e.target.classList.contains('cell')) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        // Check if running as standalone iOS app
+        function isStandaloneMode() {
+            return window.navigator.standalone === true || 
+                   window.matchMedia('(display-mode: standalone)').matches;
+        }
+
+        // Update instructions for mobile users
+        function updateInstructionsForMobile() {
+            if (isTouchDevice) {
+                const instructions = document.getElementById('instructions');
+                if (instructions) {
+                    instructions.innerHTML = `
+                        <h3>How to Play</h3>
+                        <p>Tap on any cell to place a building (brown square).</p>
+                        <p>Buildings can be placed in the Intertidal and Spray zones.</p>
+                        <p>When the tide rises, water will cover lower rows.</p>
+                        ${!isStandaloneMode() ? '<p><strong>Tip:</strong> Add to Home Screen for the best experience!</p>' : ''}
+                    `;
+                }
+            }
+        }
+
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initGrid();
+            updateDisplay();
+            preventDefaultTouchBehaviors();
+            updateInstructionsForMobile();
+        });
+    </script>
+</body>
+</html>
